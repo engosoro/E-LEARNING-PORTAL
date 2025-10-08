@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Simple E‑Learning Platform</title>
+  <style>
+    :root{
+      --bg:#f6f8fa; --card:#ffffff; --muted:#6b7280; --accent:#2563eb; --accent-dark:#1e40af; --success:#059669;
+      --glass: rgba(255,255,255,0.6);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;background:linear-gradient(180deg,var(--bg),#eef2ff);color:#0f172a}
+    header{display:flex;align-items:center;justify-content:space-between;padding:20px 28px;background:transparent}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent-dark));display:flex;align-items:center;justify-content:center;color:white;font-weight:700}
+    h1{font-size:18px;margin:0}
+    nav{display:flex;gap:10px;align-items:center}
+    button, .link-btn{background:var(--accent);border:none;color:white;padding:8px 12px;border-radius:8px;cursor:pointer;font-weight:600}
+    .link-btn{background:transparent;color:var(--accent);padding:6px 10px;border-radius:8px}
+    button:hover{background:var(--accent-dark)}
+    .link-btn:hover{background:rgba(37,99,235,0.1)}
+
+    main{max-width:1100px;margin:18px auto;padding:18px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px}
+    .card{background:var(--card);padding:16px;border-radius:12px;box-shadow:0 6px 18px rgba(12,18,35,0.06);display:flex;flex-direction:column;gap:12px}
+    .card h3{margin:0;font-size:16px}
+    .meta{font-size:13px;color:var(--muted)}
+    .card .actions{margin-top:auto;display:flex;gap:8px}
+
+    .small{font-size:13px}
+    .pill{display:inline-block;padding:6px 8px;border-radius:999px;background:#f1f5f9;font-weight:600;color:#0f172a}
+
+    /* course detail */
+    .detail{display:none;background:var(--card);padding:18px;border-radius:12px;box-shadow:0 8px 30px rgba(12,18,35,0.06);margin-top:18px}
+    .lessons{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+    .lesson{display:flex;align-items:center;justify-content:space-between;padding:10px;border-radius:8px;border:1px solid #eef2ff}
+
+    /* auth modal */
+    .overlay{position:fixed;inset:0;background:rgba(2,6,23,0.45);display:flex;align-items:center;justify-content:center;z-index:50}
+    .modal{background:var(--card);padding:18px;border-radius:10px;width:360px;box-shadow:0 10px 40px rgba(2,6,23,0.25)}
+    .input{display:flex;flex-direction:column;gap:6px}
+    input[type="text"],input[type="password"],input[type="email"]{padding:10px;border-radius:8px;border:1px solid #e6eef8}
+    .muted{color:var(--muted);font-size:13px}
+
+    footer{max-width:1100px;margin:18px auto;padding:18px;color:var(--muted);font-size:13px}
+
+    /* hover and focus effects */
+    button:hover{transform:translateY(-1px);transition:all 120ms ease}
+    .card:hover{transform:translateY(-4px);transition:all 150ms ease}
+    input:focus{outline:2px solid rgba(37,99,235,0.12);border-color:var(--accent)}
+
+    /* progress bar */
+    .progress-wrap{background:#eef2ff;border-radius:999px;padding:4px;height:14px}
+    .progress-bar{height:6px;border-radius:999px;background:linear-gradient(90deg,var(--accent),var(--accent-dark));width:0%}
+
+    /* responsive small tweaks */
+    @media (max-width:520px){header{padding:12px} .modal{width:92%}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">EL</div>
+      <div>
+        <h1>Simple E‑Learning</h1>
+        <div class="muted">Clean, single-file demo</div>
+      </div>
+    </div>
+    <nav>
+      <div id="welcome" class="muted small"></div>
+      <button id="btn-auth">Sign up / Log in</button>
+      <button id="btn-logout" style="display:none;background:#ef4444">Logout</button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="home">
+      <h2 style="margin:6px 0 12px">Available courses</h2>
+      <div class="grid" id="courseGrid"></div>
+    </section>
+
+    <section id="courseDetail" class="detail">
+      <div style="display:flex;gap:12px;align-items:center;justify-content:space-between">
+        <div>
+          <h2 id="detailTitle">Course title</h2>
+          <div id="detailDesc" class="muted small">Description</div>
+        </div>
+        <div style="text-align:right">
+          <div class="muted small">Progress</div>
+          <div class="progress-wrap" style="width:160px"><div id="detailProgress" class="progress-bar"></div></div>
+          <div style="margin-top:8px"><button id="btnMarkCourse">Mark course completed</button></div>
+        </div>
+      </div>
+
+      <div class="lessons" id="lessonsList"></div>
+      <div style="margin-top:12px"><button id="btnBack" class="link-btn">Back to courses</button></div>
+    </section>
+  </main>
+
+  <footer>
+    Built with HTML/CSS/JS • Uses localStorage for users & progress • Open the file in your browser to run.
+  </footer>
+
+  <!-- Auth modal -->
+  <div id="authOverlay" class="overlay" style="display:none">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <strong id="authTitle">Sign up</strong>
+        <button id="closeAuth" class="link-btn">Close</button>
+      </div>
+      <div style="margin-bottom:8px" class="muted">You can create an account or log in with an existing account. This demo stores everything locally in your browser.</div>
+
+      <div id="authForms">
+        <form id="signupForm" style="display:block" autocomplete="off">
+          <div class="input">
+            <label class="muted">Full name</label>
+            <input id="su_name" type="text" required />
+          </div>
+          <div class="input">
+            <label class="muted">Email</label>
+            <input id="su_email" type="email" required />
+          </div>
+          <div class="input">
+            <label class="muted">Password</label>
+            <input id="su_password" type="password" required />
+          </div>
+          <div style="display:flex;gap:8px;margin-top:12px">
+            <button type="submit">Create account</button>
+            <button type="button" id="showLogin" class="link-btn">Log in instead</button>
+          </div>
+        </form>
+
+        <form id="loginForm" style="display:none" autocomplete="off">
+          <div class="input">
+            <label class="muted">Email</label>
+            <input id="li_email" type="email" required />
+          </div>
+          <div class="input">
+            <label class="muted">Password</label>
+            <input id="li_password" type="password" required />
+          </div>
+          <div style="display:flex;gap:8px;margin-top:12px">
+            <button type="submit">Log in</button>
+            <button type="button" id="showSignup" class="link-btn">Sign up instead</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**********************
+     * Sample course data
+     **********************/
+    const courses = [
+      { id: 'c1', title: 'Intro to JavaScript', desc: 'Basics of JS: variables, control flow, functions.', lessons: ['What is JS?', 'Variables & types', 'Control flow', 'Functions', 'DOM basics'] },
+      { id: 'c2', title: 'HTML & CSS Fundamentals', desc: 'Build static pages and style them with CSS.', lessons: ['HTML structure', 'Text & images', 'Box model', 'Flexbox basics', 'Responsive design'] },
+      { id: 'c3', title: 'Modern React Basics', desc: 'Components, hooks, and simple state management.', lessons: ['Components', 'Props & State', 'useEffect', 'Hooks recap', 'Simple app'] },
+      { id: 'c4', title: 'Python for Beginners', desc: 'Syntax, data structures, and small scripts.', lessons: ['Python setup', 'Variables & types', 'Lists & dicts', 'Control flow', 'Functions'] },
+      { id: 'c5', title: 'Data Structures Overview', desc: 'Common structures and where to use them.', lessons: ['Arrays & lists', 'Stacks & queues', 'Trees', 'Graphs', 'Hash maps'] },
+      { id: 'c6', title: 'Intro to Git & GitHub', desc: 'Version control fundamentals and workflows.', lessons: ['Git basics', 'Branches', 'Merging', 'Remotes & GitHub', 'Pull requests'] }
+    ];
+
+    /**********************
+     * localStorage helpers
+     **********************/
+    function readJSON(key, fallback){try{const v=localStorage.getItem(key);return v?JSON.parse(v):fallback}catch(e){return fallback}}
+    function writeJSON(key, value){localStorage.setItem(key,JSON.stringify(value))}
+
+    // users and progress
+    const USERS_KEY = 'elearn_users';
+    const CUR_USER_KEY = 'elearn_currentUser';
+    const PROG_KEY = 'elearn_progress';
+
+    // ensure keys exist
+    if(!readJSON(USERS_KEY, null)) writeJSON(USERS_KEY, []);
+    if(!readJSON(PROG_KEY, null)) writeJSON(PROG_KEY, {});
+
+    /**********************
+     * App state
+     **********************/
+    let currentCourse = null; // course id
+
+    // UI refs
+    const courseGrid = document.getElementById('courseGrid');
+    const courseDetail = document.getElementById('courseDetail');
+    const detailTitle = document.getElementById('detailTitle');
+    const detailDesc = document.getElementById('detailDesc');
+    const lessonsList = document.getElementById('lessonsList');
+    const detailProgress = document.getElementById('detailProgress');
+    const btnBack = document.getElementById('btnBack');
+    const btnMarkCourse = document.getElementById('btnMarkCourse');
+    const btnAuth = document.getElementById('btn-auth');
+    const btnLogout = document.getElementById('btn-logout');
+    const welcome = document.getElementById('welcome');
+
+    const authOverlay = document.getElementById('authOverlay');
+    const closeAuth = document.getElementById('closeAuth');
+    const signupForm = document.getElementById('signupForm');
+    const loginForm = document.getElementById('loginForm');
+    const showLogin = document.getElementById('showLogin');
+    const showSignup = document.getElementById('showSignup');
+    const authTitle = document.getElementById('authTitle');
+
+    /**********************
+     * Authentication
+     **********************/
+    function getUsers(){return readJSON(USERS_KEY, [])}
+    function saveUsers(u){writeJSON(USERS_KEY,u)}
+    function getCurrentUser(){return readJSON(CUR_USER_KEY,null)}
+    function setCurrentUser(obj){writeJSON(CUR_USER_KEY,obj)}
+    function logoutUser(){localStorage.removeItem(CUR_USER_KEY); renderAuthState() }
+
+    function renderAuthState(){
+      const u = getCurrentUser();
+      if(u){ welcome.textContent = `Hi, ${u.name}`; btnAuth.style.display='none'; btnLogout.style.display='inline-block'; }
+      else{ welcome.textContent=''; btnAuth.style.display='inline-block'; btnLogout.style.display='none'; }
+      renderCourseGrid();
+    }
+
+    btnAuth.addEventListener('click',()=>{openAuth('signup')});
+    closeAuth.addEventListener('click',()=>{authOverlay.style.display='none'});
+    showLogin.addEventListener('click',()=>{toggleAuthForms('login')});
+    showSignup.addEventListener('click',()=>{toggleAuthForms('signup')});
+    btnLogout.addEventListener('click',()=>{logoutUser(); alert('Logged out');});
+
+    signupForm.addEventListener('submit',e=>{
+      e.preventDefault();
+      const name = document.getElementById('su_name').value.trim();
+      const email = document.getElementById('su_email').value.trim().toLowerCase();
+      const password = document.getElementById('su_password').value;
+      const users = getUsers();
+      if(users.find(x=>x.email===email)){alert('Account already exists');return}
+      const newUser = {id: 'u_'+Date.now(), name, email, password};
+      users.push(newUser); saveUsers(users);
+      setCurrentUser({id:newUser.id,name:newUser.name,email:newUser.email});
+      // init empty progress for new user
+      const prog = readJSON(PROG_KEY,{}); prog[newUser.id] = {}; writeJSON(PROG_KEY, prog);
+      authOverlay.style.display='none'; renderAuthState();
+      alert('Account created and logged in');
+    });
+
+    loginForm.addEventListener('submit',e=>{
+      e.preventDefault();
+      const email = document.getElementById('li_email').value.trim().toLowerCase();
+      const password = document.getElementById('li_password').value;
+      const users = getUsers();
+      const u = users.find(x=>x.email===email && x.password===password);
+      if(!u){alert('Invalid credentials');return}
+      setCurrentUser({id:u.id,name:u.name,email:u.email});
+      authOverlay.style.display='none'; renderAuthState();
+      alert('Logged in');
+    });
+
+    function openAuth(mode='signup'){
+      toggleAuthForms(mode); authOverlay.style.display='flex';
+    }
+    function toggleAuthForms(mode){
+      if(mode==='login'){ signupForm.style.display='none'; loginForm.style.display='block'; authTitle.textContent='Log in' }
+      else{ signupForm.style.display='block'; loginForm.style.display='none'; authTitle.textContent='Sign up' }
+    }
+
+    /**********************
+     * Progress model
+     * Structure: { userId: { courseId: { completedLessons: [indexes], completed: bool }}}
+     **********************/
+    function getAllProgress(){return readJSON(PROG_KEY,{})}
+    function saveAllProgress(p){writeJSON(PROG_KEY,p)}
+    function getUserProgress(uid){const all = getAllProgress(); if(!all[uid]){all[uid]={};saveAllProgress(all)} return all[uid]}
+    function getCourseProgress(uid, cid){const up = getUserProgress(uid); return up[cid] || {completedLessons:[], completed:false}}
+    function setCourseProgress(uid,cid,progress){const all=getAllProgress(); if(!all[uid]) all[uid]={}; all[uid][cid]=progress; saveAllProgress(all)}
+
+    /**********************
+     * Rendering courses list
+     **********************/
+    function calcProgressPercent(progressObj, course){
+      const total = course.lessons.length; const done = (progressObj.completedLessons||[]).length; if(progressObj.completed) return 100; return Math.round( (done/total)*100 );
+    }
+
+    function renderCourseGrid(){
+      courseGrid.innerHTML='';
+      const user = getCurrentUser();
+      courses.forEach(c=>{
+        const card = document.createElement('div'); card.className='card';
+        const title = document.createElement('h3'); title.textContent=c.title; card.appendChild(title);
+        const desc = document.createElement('div'); desc.className='muted small'; desc.textContent=c.desc; card.appendChild(desc);
+
+        const progressWrap = document.createElement('div'); progressWrap.style.marginTop='8px';
+        const pWrap = document.createElement('div'); pWrap.className='progress-wrap'; pWrap.style.width='100%';
+        const pbar = document.createElement('div'); pbar.className='progress-bar';
+        let percent = 0;
+        if(user){ const prog = getCourseProgress(user.id,c.id); percent = calcProgressPercent(prog,c); }
+        pbar.style.width = percent + '%';
+        pWrap.appendChild(pbar); progressWrap.appendChild(pWrap);
+        progressWrap.appendChild(Object.assign(document.createElement('div'),{className:'small muted', style:'margin-top:6px', textContent: user? `${percent}% complete` : 'Sign in to track progress'}));
+        card.appendChild(progressWrap);
+
+        const actions = document.createElement('div'); actions.className='actions';
+        const viewBtn = document.createElement('button'); viewBtn.textContent='View course';
+        viewBtn.addEventListener('click',()=>openCourse(c.id));
+        actions.appendChild(viewBtn);
+
+        const markBtn = document.createElement('button'); markBtn.textContent='Mark completed'; markBtn.style.background='var(--success)';
+        markBtn.addEventListener('click',()=>{
+          const u = getCurrentUser(); if(!u){alert('Please sign in to track progress'); openAuth('login'); return}
+          setCourseProgress(u.id, c.id, {completedLessons: [...Array(c.lessons.length).keys()], completed:true}); renderAuthState(); alert('Course marked as completed');
+        });
+        actions.appendChild(markBtn);
+
+        card.appendChild(actions);
+        courseGrid.appendChild(card);
+      });
+    }
+
+    /**********************
+     * Course detail view
+     **********************/
+    function openCourse(courseId){
+      const course = courses.find(x=>x.id===courseId); if(!course) return;
+      currentCourse = courseId;
+      detailTitle.textContent = course.title;
+      detailDesc.textContent = course.desc;
+      // render lessons
+      lessonsList.innerHTML='';
+      const user = getCurrentUser();
+      let prog = null;
+      if(user) prog = getCourseProgress(user.id, course.id);
+      course.lessons.forEach((lesson, idx)=>{
+        const row = document.createElement('div'); row.className='lesson';
+        const left = document.createElement('div'); left.innerHTML = `<strong>${idx+1}. ${lesson}</strong><div class='muted small'>~10-15 min</div>`;
+        const right = document.createElement('div'); right.style.display='flex'; right.style.gap='8px';
+        const completeBtn = document.createElement('button'); completeBtn.textContent = (prog && prog.completedLessons && prog.completedLessons.includes(idx)) ? 'Completed' : 'Mark done';
+        completeBtn.disabled = !!(prog && prog.completedLessons && prog.completedLessons.includes(idx));
+        completeBtn.addEventListener('click',()=>{
+          const u = getCurrentUser(); if(!u){alert('Please sign in to track progress'); openAuth('login'); return}
+          const p = getCourseProgress(u.id, course.id);
+          p.completedLessons = Array.isArray(p.completedLessons) ? p.completedLessons : [];
+          if(!p.completedLessons.includes(idx)) p.completedLessons.push(idx);
+          // if all lessons done, mark course completed
+          if(p.completedLessons.length >= course.lessons.length) p.completed = true;
+          setCourseProgress(u.id, course.id, p);
+          openCourse(course.id); // rerender detail
+        });
+        right.appendChild(completeBtn);
+        row.appendChild(left); row.appendChild(right);
+        lessonsList.appendChild(row);
+      });
+
+      // progress bar
+      let percent = 0; if(user){ const p = getCourseProgress(user.id, course.id); percent = calcProgressPercent(p, course); }
+      detailProgress.style.width = percent + '%';
+
+      // toggle views
+      document.getElementById('home').style.display='none';
+      courseDetail.style.display='block';
+    }
+
+    btnBack.addEventListener('click',()=>{ currentCourse = null; document.getElementById('home').style.display='block'; courseDetail.style.display='none'; renderCourseGrid(); });
+
+    btnMarkCourse.addEventListener('click',()=>{
+      const cid = currentCourse; if(!cid) return; const user = getCurrentUser(); if(!user){alert('Please sign in to track progress'); openAuth('login'); return}
+      const course = courses.find(c=>c.id===cid);
+      setCourseProgress(user.id, cid, {completedLessons: [...Array(course.lessons.length).keys()], completed:true});
+      alert('Course marked completed'); openCourse(cid);
+    });
+
+    // init
+    renderAuthState();
+    renderCourseGrid();
+
+    // small friendly note: clear password fields on refresh
+    window.addEventListener('beforeunload', ()=>{
+      try{document.getElementById('su_password').value='';document.getElementById('li_password').value=''}catch(e){}
+    });
+  </script>
+</body>
+</html>
